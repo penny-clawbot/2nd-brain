@@ -46,6 +46,23 @@ export default function Home() {
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [deleteTargetType, setDeleteTargetType] = useState<'document' | 'folder' | null>(null);
 
+  // Close all modals function
+  const closeAllModals = () => {
+    setIsNewFolderModalOpen(false);
+    setIsDocumentEditorOpen(false);
+    setIsMobileMenuOpen(false);
+    setIsTagPickerOpen(false);
+    setIsAdvancedSearchOpen(false);
+    setIsExportModalOpen(false);
+    setIsImportModalOpen(false);
+    setIsTemplateModalOpen(false);
+    setIsShortcutModalOpen(false);
+    setIsQuickActionsOpen(null);
+    setIsDeleteModalOpen(false);
+    setDeleteTargetType(null);
+    setSelectedDocument(null);
+  };
+
   // Detect mobile viewport
   useEffect(() => {
     const checkMobile = () => {
@@ -55,6 +72,18 @@ export default function Home() {
     checkMobile();
     window.addEventListener('resize', checkMobile);
     return () => window.removeEventListener('resize', checkMobile);
+  }, []);
+
+  // Escape key handler to close modals
+  useEffect(() => {
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        closeAllModals();
+      }
+    };
+
+    window.addEventListener('keydown', handleEscape);
+    return () => window.removeEventListener('keydown', handleEscape);
   }, []);
 
   // Recalculate folder counts dynamically
@@ -166,6 +195,7 @@ export default function Home() {
       tags: [],
     };
     dispatch({ type: 'ADD_DOCUMENT', payload: newDoc });
+    closeAllModals();
   };
 
   const handleAddFolder = () => {
@@ -183,7 +213,7 @@ export default function Home() {
     } else {
       dispatch({ type: 'ADD_DOCUMENT', payload: document });
     }
-    setIsDocumentEditorOpen(false);
+    closeAllModals();
     setSelectedDocument(null);
   };
 
@@ -222,7 +252,7 @@ export default function Home() {
       }
     }
 
-    setIsDeleteModalOpen(false);
+    closeAllModals();
     setDeleteTargetType(null);
     setSelectedDocument(null);
   };
@@ -234,22 +264,27 @@ export default function Home() {
       title: `${document.title} (Copy)`,
     };
     dispatch({ type: 'DUPLICATE_DOCUMENT', payload: newDoc });
+    setIsQuickActionsOpen(null);
   };
 
   const handleToggleFavorite = (document: Document) => {
     dispatch({ type: 'TOGGLE_FAVORITE', payload: document.id });
+    setIsQuickActionsOpen(null);
   };
 
   const handleToggleArchive = (document: Document) => {
     dispatch({ type: 'TOGGLE_ARCHIVE', payload: document.id });
+    setIsQuickActionsOpen(null);
   };
 
   const handleMoveToFolder = (docId: string, folderId: string) => {
     dispatch({ type: 'MOVE_DOCUMENT_TO_FOLDER', payload: { id: docId, folderId } });
+    setIsQuickActionsOpen(null);
   };
 
   const handleImportDocuments = (documents: Document[]) => {
     dispatch({ type: 'IMPORT_DOCUMENTS', payload: documents });
+    closeAllModals();
   };
 
   const handleTagToggle = (tag: any) => {
@@ -275,7 +310,7 @@ export default function Home() {
       {!isMobile && sidebarContent}
 
       {/* Mobile Menu */}
-      <MobileMenu isOpen={isMobileMenuOpen} onClose={() => setIsMobileMenuOpen(false)}>
+      <MobileMenu isOpen={isMobileMenuOpen} onClose={closeAllModals}>
         {sidebarContent}
       </MobileMenu>
 
@@ -288,11 +323,26 @@ export default function Home() {
           onMenuClick={() => setIsMobileMenuOpen(true)}
           showMenuButton={isMobile}
           onNewDocument={handleNewDocument}
-          onAdvancedSearch={() => setIsAdvancedSearchOpen(true)}
-          onExport={() => setIsExportModalOpen(true)}
-          onImport={() => setIsImportModalOpen(true)}
-          onTemplates={() => setIsTemplateModalOpen(true)}
-          onShortcuts={() => setIsShortcutModalOpen(true)}
+          onAdvancedSearch={() => {
+            closeAllModals();
+            setIsAdvancedSearchOpen(true);
+          }}
+          onExport={() => {
+            closeAllModals();
+            setIsExportModalOpen(true);
+          }}
+          onImport={() => {
+            closeAllModals();
+            setIsImportModalOpen(true);
+          }}
+          onTemplates={() => {
+            closeAllModals();
+            setIsTemplateModalOpen(true);
+          }}
+          onShortcuts={() => {
+            closeAllModals();
+            setIsShortcutModalOpen(true);
+          }}
         />
 
         {/* Document List */}
@@ -378,25 +428,19 @@ export default function Home() {
       {/* Modals */}
       <NewFolderModal
         isOpen={isNewFolderModalOpen}
-        onClose={() => setIsNewFolderModalOpen(false)}
+        onClose={closeAllModals}
       />
 
       <DocumentEditor
         document={selectedDocument}
         isOpen={isDocumentEditorOpen}
-        onClose={() => {
-          setIsDocumentEditorOpen(false);
-          setSelectedDocument(null);
-        }}
+        onClose={closeAllModals}
         onSave={handleSaveDocument}
       />
 
       <DeleteConfirmModal
         isOpen={isDeleteModalOpen}
-        onClose={() => {
-          setIsDeleteModalOpen(false);
-          setDeleteTargetType(null);
-        }}
+        onClose={closeAllModals}
         onConfirm={handleConfirmDelete}
         title={deleteTargetType === 'folder' ? 'Delete Folder?' : 'Delete Document?'}
         message={
@@ -409,7 +453,7 @@ export default function Home() {
 
       <TagPicker
         isOpen={isTagPickerOpen}
-        onClose={() => setIsTagPickerOpen(false)}
+        onClose={closeAllModals}
         selectedTags={selectedTags}
         onTagToggle={handleTagToggle}
         onCreateTag={(name: string) => {
@@ -434,7 +478,7 @@ export default function Home() {
 
       <AdvancedSearch
         isOpen={isAdvancedSearchOpen}
-        onClose={() => setIsAdvancedSearchOpen(false)}
+        onClose={closeAllModals}
         onSearch={(query: string) => {
           dispatch({ type: 'SET_ADVANCED_SEARCH', payload: { ...state.advancedSearch, query } });
         }}
@@ -452,25 +496,25 @@ export default function Home() {
 
       <ExportModal
         isOpen={isExportModalOpen}
-        onClose={() => setIsExportModalOpen(false)}
+        onClose={closeAllModals}
         documents={displayDocuments}
       />
 
       <ImportModal
         isOpen={isImportModalOpen}
-        onClose={() => setIsImportModalOpen(false)}
+        onClose={closeAllModals}
         onImport={handleImportDocuments}
       />
 
       <TemplateModal
         isOpen={isTemplateModalOpen}
-        onClose={() => setIsTemplateModalOpen(false)}
+        onClose={closeAllModals}
         onSelectTemplate={handleNewDocumentFromTemplate}
       />
 
       <ShortcutModal
         isOpen={isShortcutModalOpen}
-        onClose={() => setIsShortcutModalOpen(false)}
+        onClose={closeAllModals}
       />
 
       {isQuickActionsOpen && selectedDocument && (
