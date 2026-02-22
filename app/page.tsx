@@ -92,6 +92,24 @@ export default function Home() {
     return () => window.removeEventListener('keydown', handleEscape);
   }, []);
 
+  // SAFEGUARD: Ensure modal states start closed
+  useEffect(() => {
+    // Ensure all modal states are closed on mount to prevent auto-opening
+    setIsShortcutModalOpen(false);
+    setIsTemplateModalOpen(false);
+    setIsAdvancedSearchOpen(false);
+    setIsExportModalOpen(false);
+    setIsImportModalOpen(false);
+    setIsDocumentEditorOpen(false);
+    setIsNewFolderModalOpen(false);
+    setIsTagPickerOpen(false);
+    setIsDeleteModalOpen(false);
+    setIsQuickActionsOpen(null);
+    setIsDeleteTargetType(null);
+    setSelectedDocument(null);
+    setSelectedTags(undefined);
+  }, []);
+
   // Recalculate folder counts dynamically
   const foldersWithCounts = useMemo(() => {
     return state.folders.map((folder) => ({

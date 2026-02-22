@@ -34,7 +34,6 @@ export interface AppState {
   documents: Document[];
   folders: Folder[];
   tags: Tag[];
-  templates: Template[];
   searchQuery: string;
   selectedFolder: string | null;
   advancedSearch: {
@@ -63,5 +62,4 @@ export type AppAction =
   | { type: 'TOGGLE_ARCHIVE'; payload: string }
   | { type: 'IMPORT_DOCUMENTS'; payload: Document[] }
   | { type: 'DUPLICATE_DOCUMENT'; payload: Document }
-  | { type: 'MOVE_DOCUMENT_TO_FOLDER'; payload: { id: string; folderId: string } }
-  | { type: 'SET_TEMPLATES'; payload: Template[] };
+  | { type: 'MOVE_DOCUMENT_TO_FOLDER'; payload: { id: string; folderId: string } };

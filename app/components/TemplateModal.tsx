@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { FileText, X, Plus } from 'lucide-react';
 import { cn } from '../lib/utils';
-import { templates, getTemplateDate } from '../lib/mock-data';
+import { mockTemplates, getTemplateDate } from '../lib/mock-data';
 
 interface TemplateModalProps {
   isOpen: boolean;
@@ -17,7 +17,7 @@ export function TemplateModal({ isOpen, onClose, onSelectTemplate }: TemplateMod
   // Get date once when rendering
   const currentDate = getTemplateDate();
 
-  const filteredTemplates = templates.filter((t) =>
+  const filteredTemplates = mockTemplates.filter((t) =>
     t.name.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
