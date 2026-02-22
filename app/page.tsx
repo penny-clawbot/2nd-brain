@@ -39,14 +39,12 @@ export default function Home() {
   const [isTemplateModalOpen, setIsTemplateModalOpen] = useState(false);
   const [isShortcutModalOpen, setIsShortcutModalOpen] = useState(false);
   const [isQuickActionsOpen, setIsQuickActionsOpen] = useState<Document | null>(null);
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [deleteTargetType, setDeleteTargetType] = useState<'document' | 'folder' | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [isMobile, setIsMobile] = useState(false);
 
-  // Delete confirmation state
-  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
-  const [deleteTargetType, setDeleteTargetType] = useState<'document' | 'folder' | null>(null);
-
-  // Function to close all modals
+  // Close all modals function
   const closeAllModals = () => {
     setIsNewFolderModalOpen(false);
     setIsDocumentEditorOpen(false);
@@ -78,7 +76,7 @@ export default function Home() {
     return () => window.removeEventListener('resize', resizeHandler);
   }, []);
 
-  // Escape key handler to close modals
+  // Escape key handler to close modals (NO CIRCULAR DEPENDENCIES)
   useEffect(() => {
     const handleEscape = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -92,20 +90,18 @@ export default function Home() {
     return () => window.removeEventListener('keydown', handleEscape);
   }, []);
 
-  // SAFEGUARD: Ensure modal states start closed
+  // SAFEGUARD: Ensure modal states start closed on mount (NO CIRCULAR DEPENDENCY)
   useEffect(() => {
-    // Ensure all modal states are closed on mount to prevent auto-opening
     setIsShortcutModalOpen(false);
     setIsTemplateModalOpen(false);
     setIsAdvancedSearchOpen(false);
     setIsExportModalOpen(false);
     setIsImportModalOpen(false);
     setIsDocumentEditorOpen(false);
-    setIsNewFolderModalOpen(false);
     setIsTagPickerOpen(false);
-    setIsDeleteModalOpen(false);
     setIsQuickActionsOpen(null);
-    setIsDeleteTargetType(null);
+    setIsDeleteModalOpen(false);
+    setDeleteTargetType(null);
     setSelectedDocument(null);
     setSelectedTags(undefined);
   }, []);
