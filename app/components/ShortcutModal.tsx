@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from 'react';
-import { Keyboard, X, FileText, Search, Navigation, Zap, Terminal } from 'lucide-react';
+import { Keyboard, X, FileText, Search, Zap } from 'lucide-react';
 import { cn } from '../lib/utils';
 
 interface Shortcut {
@@ -19,7 +19,7 @@ const shortcuts: Shortcut[] = [
   { key: 'Cmd+/', description: 'Keyboard shortcuts (this modal)', category: 'Navigation', icon: Keyboard },
   { key: 'Cmd+D', description: 'Delete selected document', category: 'Editor', icon: Zap },
   { key: 'Cmd+S', description: 'Save document', category: 'Editor', icon: Zap },
-  { key: '1-9', description: 'Jump to tag 1-9', category: 'Navigation', icon: Navigation },
+  { key: '1-9', description: 'Jump to tag 1-9', category: 'Navigation', icon: Search },
   { key: 'Escape', description: 'Close modal / Cancel action', category: 'General', icon: X },
   { key: 'Cmd+B', description: 'Bold text', category: 'Editor', icon: Zap },
   { key: 'Cmd+I', description: 'Italic text', category: 'Editor', icon: Zap },
@@ -35,12 +35,9 @@ interface ShortcutModalProps {
 export function ShortcutModal({ isOpen, onClose }: ShortcutModalProps) {
   const [searchQuery, setSearchQuery] = useState('');
 
-  const categories = ['All', 'Editor', 'Navigation', 'General'];
-
   const filteredShortcuts = shortcuts.filter((shortcut) => {
-    const matchesCategory = selectedCategory === 'All' || shortcut.category === selectedCategory;
     const matchesSearch = !searchQuery || shortcut.description.toLowerCase().includes(searchQuery.toLowerCase()) || shortcut.key.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchesCategory && matchesSearch;
+    return matchesSearch;
   });
 
   // Backdrop click handler - CLICKING OUTSIDE MODAL SHOULD CLOSE IT
@@ -82,24 +79,6 @@ export function ShortcutModal({ isOpen, onClose }: ShortcutModalProps) {
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="w-full px-3 py-2 border border-gray-300 dark:border-gray-700 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-gray-500 dark:focus:ring-gray-600"
               />
-            </div>
-
-            {/* Category Filter */}
-            <div className="flex flex-wrap gap-2 mb-4">
-              {categories.map((category) => (
-                <button
-                  key={category}
-                  onClick={() => setSearchQuery(category)}
-                  className={cn(
-                    'px-3 py-1.5 rounded-full text-sm font-medium transition-colors',
-                    selectedCategory === category
-                      ? 'bg-gray-900 dark:bg-white text-white dark:text-gray-900'
-                      : 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'
-                  )}
-                >
-                  {category}
-                </button>
-              ))}
             </div>
 
             {/* Shortcuts List */}
