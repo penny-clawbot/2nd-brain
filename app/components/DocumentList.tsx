@@ -44,6 +44,7 @@ export function DocumentList({
             description={document.description}
             date={document.date}
             folder={document.folder}
+            tags={document.tags}
             onClick={() => onDocumentClick?.(document)}
             onDelete={() => onDeleteDocument?.(document)}
           />

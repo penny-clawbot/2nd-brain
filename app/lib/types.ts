@@ -5,6 +5,7 @@ export interface Document {
   date: string;
   folder: string;
   content?: string;
+  tags?: Tag[];
 }
 
 export interface Folder {
@@ -13,11 +14,23 @@ export interface Folder {
   count: number;
 }
 
+export interface Tag {
+  id: string;
+  name: string;
+  color: string;
+}
+
 export interface AppState {
   documents: Document[];
   folders: Folder[];
+  tags: Tag[];
   searchQuery: string;
   selectedFolder: string | null;
+  advancedSearch: {
+    query: string;
+    dateRange: { start: string; end: string };
+    selectedFolders: string[];
+  };
 }
 
 export type AppAction =
@@ -30,4 +43,8 @@ export type AppAction =
   | { type: 'UPDATE_FOLDER'; payload: { id: string; folder: Partial<Folder> } }
   | { type: 'DELETE_FOLDER'; payload: string }
   | { type: 'SET_SEARCH_QUERY'; payload: string }
-  | { type: 'SET_SELECTED_FOLDER'; payload: string | null };
+  | { type: 'SET_SELECTED_FOLDER'; payload: string | null }
+  | { type: 'SET_TAGS'; payload: Tag[] }
+  | { type: 'ADD_TAG'; payload: Tag }
+  | { type: 'DELETE_TAG'; payload: string }
+  | { type: 'SET_ADVANCED_SEARCH'; payload: AppState['advancedSearch'] };

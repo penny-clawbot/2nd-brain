@@ -1,6 +1,6 @@
 "use client";
 
-import { Search, Menu, Plus } from 'lucide-react';
+import { Search, Menu, Plus, Filter, Download } from 'lucide-react';
 import { cn } from '../lib/utils';
 
 interface HeaderProps {
@@ -9,6 +9,8 @@ interface HeaderProps {
   onMenuClick?: () => void;
   showMenuButton?: boolean;
   onNewDocument?: () => void;
+  onAdvancedSearch?: () => void;
+  onExport?: () => void;
 }
 
 export function Header({
@@ -17,6 +19,8 @@ export function Header({
   onMenuClick,
   showMenuButton = false,
   onNewDocument,
+  onAdvancedSearch,
+  onExport,
 }: HeaderProps) {
   return (
     <header className="flex items-center justify-between border-b border-gray-200 dark:border-gray-800 px-6 py-4">
@@ -46,13 +50,35 @@ export function Header({
           />
         </div>
 
+        {onAdvancedSearch && (
+          <button
+            onClick={onAdvancedSearch}
+            className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-800 rounded-md hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
+            title="Advanced Search"
+          >
+            <Filter className="h-4 w-4" />
+            <span className="hidden sm:inline">Advanced</span>
+          </button>
+        )}
+
+        {onExport && (
+          <button
+            onClick={onExport}
+            className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-800 rounded-md hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
+            title="Export Documents"
+          >
+            <Download className="h-4 w-4" />
+            <span className="hidden sm:inline">Export</span>
+          </button>
+        )}
+
         {onNewDocument && (
           <button
             onClick={onNewDocument}
             className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-gray-900 dark:bg-white dark:text-gray-900 rounded-md hover:bg-gray-800 dark:hover:bg-gray-100 transition-colors"
           >
             <Plus className="h-4 w-4" />
-            New Document
+            <span className="hidden sm:inline">New Document</span>
           </button>
         )}
       </div>

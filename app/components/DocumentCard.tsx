@@ -1,6 +1,6 @@
 "use client";
 
-import { Trash2 } from 'lucide-react';
+import { Trash2, Tag } from 'lucide-react';
 import { cn } from '../lib/utils';
 
 interface DocumentCardProps {
@@ -8,11 +8,12 @@ interface DocumentCardProps {
   description: string;
   date: string;
   folder: string;
+  tags?: Array<{ id: string; name: string; color: string }>;
   onClick?: () => void;
   onDelete?: () => void;
 }
 
-export function DocumentCard({ title, description, date, folder, onClick, onDelete }: DocumentCardProps) {
+export function DocumentCard({ title, description, date, folder, tags = [], onClick, onDelete }: DocumentCardProps) {
   const handleDelete = (e: React.MouseEvent) => {
     e.stopPropagation();
     onDelete?.();
@@ -32,6 +33,24 @@ export function DocumentCard({ title, description, date, folder, onClick, onDele
             <p className="text-sm text-gray-500 dark:text-gray-400 mt-1 truncate">
               {description}
             </p>
+            {tags.length > 0 && (
+              <div className="flex flex-wrap gap-1 mt-2">
+                {tags.slice(0, 3).map((tag) => (
+                  <span
+                    key={tag.id}
+                    className={cn('inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium', tag.color)}
+                  >
+                    <Tag className="h-3 w-3" />
+                    {tag.name}
+                  </span>
+                ))}
+                {tags.length > 3 && (
+                  <span className="text-xs text-gray-400 dark:text-gray-500">
+                    +{tags.length - 3} more
+                  </span>
+                )}
+              </div>
+            )}
           </div>
           <span className="text-xs text-gray-400 dark:text-gray-500 whitespace-nowrap">
             {date}

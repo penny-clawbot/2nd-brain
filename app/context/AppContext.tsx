@@ -1,8 +1,8 @@
 "use client";
 
 import { createContext, useContext, useReducer, useEffect, ReactNode } from 'react';
-import { AppState, AppAction, Document, Folder } from '../lib/types';
-import { mockDocuments, mockFolders } from '../lib/mock-data';
+import { AppState, AppAction, Document, Folder, Tag } from '../lib/types';
+import { mockDocuments, mockFolders, mockTags } from '../lib/mock-data';
 import { storage } from '../lib/storage';
 
 const AppContext = createContext<{
@@ -13,8 +13,14 @@ const AppContext = createContext<{
 const initialState: AppState = {
   documents: mockDocuments,
   folders: mockFolders,
+  tags: mockTags,
   searchQuery: '',
   selectedFolder: null,
+  advancedSearch: {
+    query: '',
+    dateRange: { start: '', end: '' },
+    selectedFolders: [],
+  },
 };
 
 function appReducer(state: AppState, action: AppAction): AppState {
@@ -64,6 +70,21 @@ function appReducer(state: AppState, action: AppAction): AppState {
 
     case 'SET_SELECTED_FOLDER':
       return { ...state, selectedFolder: action.payload };
+
+    case 'SET_TAGS':
+      return { ...state, tags: action.payload };
+
+    case 'ADD_TAG':
+      return { ...state, tags: [action.payload, ...state.tags] };
+
+    case 'DELETE_TAG':
+      return {
+        ...state,
+        tags: state.tags.filter((tag) => tag.id !== action.payload),
+      };
+
+    case 'SET_ADVANCED_SEARCH':
+      return { ...state, advancedSearch: action.payload };
 
     default:
       return state;

@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { Save, X, Edit, FileText } from 'lucide-react';
 import { cn } from '../lib/utils';
+import { RichTextEditor } from './RichTextEditor';
 import { Document } from '../lib/types';
 
 interface DocumentEditorProps {
@@ -18,6 +19,7 @@ export function DocumentEditor({ document, isOpen, onClose, onSave }: DocumentEd
   const [description, setDescription] = useState(document?.description || '');
   const [content, setContent] = useState(document?.content || '');
   const [folder, setFolder] = useState(document?.folder || '');
+  const [selectedTags, setSelectedTags] = useState(document?.tags || []);
 
   const handleSave = () => {
     if (!title.trim() || !folder) return;
@@ -28,6 +30,7 @@ export function DocumentEditor({ document, isOpen, onClose, onSave }: DocumentEd
       description: description.trim() || 'No description',
       content: content.trim() || '',
       folder,
+      tags: selectedTags,
       date: document?.date || new Date().toISOString().split('T')[0],
     };
 
@@ -126,14 +129,11 @@ export function DocumentEditor({ document, isOpen, onClose, onSave }: DocumentEd
                 >
                   Content
                 </label>
-                <textarea
-                  id="docContent"
-                  value={content}
-                  onChange={(e) => setContent(e.target.value)}
-                  placeholder="Write your document content here...
-Markdown formatting supported"
-                  rows={12}
-                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-700 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-gray-500 dark:focus:ring-gray-600 font-mono text-sm leading-relaxed"
+                <RichTextEditor
+                  content={content}
+                  onChange={setContent}
+                  placeholder="Start writing your document..."
+                  className="min-h-[300px]"
                 />
               </div>
             </div>
@@ -150,6 +150,21 @@ Markdown formatting supported"
                     </span>
                     <span>•</span>
                     <span>{document?.date}</span>
+                    {document?.tags && document.tags.length > 0 && (
+                      <>
+                        <span>•</span>
+                        <div className="flex gap-1">
+                          {document.tags.map((tag) => (
+                            <span
+                              key={tag.id}
+                              className={cn('px-2 py-0.5 rounded text-xs', tag.color)}
+                            >
+                              {tag.name}
+                            </span>
+                          ))}
+                        </div>
+                      </>
+                    )}
                   </div>
                 </div>
                 <button
@@ -165,9 +180,10 @@ Markdown formatting supported"
                 <p className="text-gray-600 dark:text-gray-400 text-sm italic mb-4">
                   {document?.description}
                 </p>
-                <div className="whitespace-pre-wrap text-gray-900 dark:text-white leading-relaxed">
-                  {document?.content || 'No content yet...'}
-                </div>
+                <div
+                  className="tiptap-content [&>*:first-child]:mt-0"
+                  dangerouslySetInnerHTML={{ __html: content || '<p>No content yet...</p>' }}
+                />
               </div>
             </div>
           )}
