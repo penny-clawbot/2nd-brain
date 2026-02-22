@@ -7,9 +7,15 @@ interface DocumentListProps {
   documents: Document[];
   count: number;
   onDocumentClick?: (document: Document) => void;
+  onDeleteDocument?: (document: Document) => void;
 }
 
-export function DocumentList({ documents, count, onDocumentClick }: DocumentListProps) {
+export function DocumentList({
+  documents,
+  count,
+  onDocumentClick,
+  onDeleteDocument,
+}: DocumentListProps) {
   if (documents.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center h-64 text-gray-500 dark:text-gray-400">
@@ -39,6 +45,7 @@ export function DocumentList({ documents, count, onDocumentClick }: DocumentList
             date={document.date}
             folder={document.folder}
             onClick={() => onDocumentClick?.(document)}
+            onDelete={() => onDeleteDocument?.(document)}
           />
         ))}
       </div>

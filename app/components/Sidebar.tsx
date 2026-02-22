@@ -1,6 +1,6 @@
 "use client";
 
-import { Plus } from 'lucide-react';
+import { Plus, Trash2 } from 'lucide-react';
 import { FolderTile } from './FolderTile';
 import { Folder } from '../lib/types';
 import { cn } from '../lib/utils';
@@ -10,9 +10,16 @@ interface SidebarProps {
   selectedFolder: string | null;
   onFolderSelect: (folderId: string | null) => void;
   onAddFolder: () => void;
+  onDeleteFolder?: (folder: Folder) => void;
 }
 
-export function Sidebar({ folders, selectedFolder, onFolderSelect, onAddFolder }: SidebarProps) {
+export function Sidebar({
+  folders,
+  selectedFolder,
+  onFolderSelect,
+  onAddFolder,
+  onDeleteFolder,
+}: SidebarProps) {
   return (
     <aside className="w-64 border-r border-gray-200 dark:border-gray-800 p-6 bg-gray-50 dark:bg-gray-900">
       <div className="flex items-center justify-between mb-6">
@@ -30,13 +37,23 @@ export function Sidebar({ folders, selectedFolder, onFolderSelect, onAddFolder }
 
       <div className="space-y-2">
         {folders.map((folder) => (
-          <FolderTile
-            key={folder.id}
-            name={folder.name}
-            count={folder.count}
-            isSelected={selectedFolder === folder.id}
-            onClick={() => onFolderSelect(folder.id)}
-          />
+          <div key={folder.id} className="relative group">
+            <FolderTile
+              name={folder.name}
+              count={folder.count}
+              isSelected={selectedFolder === folder.id}
+              onClick={() => onFolderSelect(folder.id)}
+            />
+            {onDeleteFolder && folder.count === 0 && (
+              <button
+                onClick={() => onDeleteFolder(folder)}
+                className="absolute top-2 right-2 p-1.5 rounded-md text-red-500 hover:text-red-700 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-50 dark:hover:bg-red-900/20"
+                title="Delete folder"
+              >
+                <Trash2 className="h-3 w-3" />
+              </button>
+            )}
+          </div>
         ))}
       </div>
 
