@@ -1,0 +1,108 @@
+"use client";
+
+import { createContext, useContext, useReducer, useEffect, ReactNode } from 'react';
+import { AppState, AppAction, Document, Folder } from '../lib/types';
+import { mockDocuments, mockFolders } from '../lib/mock-data';
+import { storage } from '../lib/storage';
+
+const AppContext = createContext<{
+  state: AppState;
+  dispatch: React.Dispatch<AppAction>;
+} | null>(null);
+
+const initialState: AppState = {
+  documents: mockDocuments,
+  folders: mockFolders,
+  searchQuery: '',
+  selectedFolder: null,
+};
+
+function appReducer(state: AppState, action: AppAction): AppState {
+  switch (action.type) {
+    case 'SET_DOCUMENTS':
+      return { ...state, documents: action.payload };
+
+    case 'ADD_DOCUMENT':
+      return { ...state, documents: [action.payload, ...state.documents] };
+
+    case 'UPDATE_DOCUMENT':
+      return {
+        ...state,
+        documents: state.documents.map((doc) =>
+          doc.id === action.payload.id ? { ...doc, ...action.payload.document } : doc
+        ),
+      };
+
+    case 'DELETE_DOCUMENT':
+      return {
+        ...state,
+        documents: state.documents.filter((doc) => doc.id !== action.payload),
+      };
+
+    case 'SET_FOLDERS':
+      return { ...state, folders: action.payload };
+
+    case 'ADD_FOLDER':
+      return { ...state, folders: [action.payload, ...state.folders] };
+
+    case 'UPDATE_FOLDER':
+      return {
+        ...state,
+        folders: state.folders.map((folder) =>
+          folder.id === action.payload.id ? { ...folder, ...action.payload.folder } : folder
+        ),
+      };
+
+    case 'DELETE_FOLDER':
+      return {
+        ...state,
+        folders: state.folders.filter((folder) => folder.id !== action.payload),
+      };
+
+    case 'SET_SEARCH_QUERY':
+      return { ...state, searchQuery: action.payload };
+
+    case 'SET_SELECTED_FOLDER':
+      return { ...state, selectedFolder: action.payload };
+
+    default:
+      return state;
+  }
+}
+
+export function AppProvider({ children }: { children: ReactNode }) {
+  const [state, dispatch] = useReducer(appReducer, initialState);
+
+  // Load from localStorage on mount
+  useEffect(() => {
+    const savedDocuments = storage.documents.get();
+    const savedFolders = storage.folders.get();
+
+    if (savedDocuments.length > 0) {
+      dispatch({ type: 'SET_DOCUMENTS', payload: savedDocuments });
+    }
+    if (savedFolders.length > 0) {
+      dispatch({ type: 'SET_FOLDERS', payload: savedFolders });
+    }
+  }, []);
+
+  // Save to localStorage on state change
+  useEffect(() => {
+    storage.documents.set(state.documents);
+    storage.folders.set(state.folders);
+  }, [state.documents, state.folders]);
+
+  return (
+    <AppContext.Provider value={{ state, dispatch }}>
+      {children}
+    </AppContext.Provider>
+  );
+}
+
+export function useApp() {
+  const context = useContext(AppContext);
+  if (!context) {
+    throw new Error('useApp must be used within an AppProvider');
+  }
+  return context;
+}
