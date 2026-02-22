@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useMemo, useEffect } from 'react';
-import { Menu, Filter, Download, Upload, FileDown, FolderPlus, Star, Archive } from 'lucide-react';
+import { Menu, Filter, Download, Upload, FileDown, FolderPlus, Star, Archive, Zap } from 'lucide-react';
 import { Header } from './components/Header';
 import { Sidebar } from './components/Sidebar';
 import { DocumentList } from './components/DocumentList';
@@ -16,17 +16,17 @@ import { ExportModal } from './components/ExportModal';
 import { ImportModal } from './components/ImportModal';
 import { QuickActions } from './components/QuickActions';
 import { TemplateModal } from './components/TemplateModal';
-// ShortcutModal REMOVED - Completely taken out to fix auto-opening issue
 import { NewDocumentButton } from './components/NewDocumentButton';
 import { useApp } from './context/AppContext';
 import { Document, Folder } from './lib/types';
+import { templates, getTemplateDate } from './lib/mock-data';
 
 const ITEMS_PER_PAGE = 10;
 
 export default function Home() {
   const { state, dispatch } = useApp();
 
-  // Modal states - all start at false
+  // Modal states - ALL START AT FALSE
   const [isNewFolderModalOpen, setIsNewFolderModalOpen] = useState(false);
   const [isDocumentEditorOpen, setIsDocumentEditorOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -36,14 +36,14 @@ export default function Home() {
   const [isAdvancedSearchOpen, setIsAdvancedSearchOpen] = useState(false);
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
-  const [isTemplateModalOpen, setIsTemplateModalOpen] = useState(false);
+  const [isTemplateModalOpen, setIsTemplateModalOpen] = useState(false);  // Template modal starts CLOSED
   const [isQuickActionsOpen, setIsQuickActionsOpen] = useState<Document | null>(null);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [deleteTargetType, setDeleteTargetType] = useState<'document' | 'folder' | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [isMobile, setIsMobile] = useState(false);
 
-  // Close all modals function
+  // Close all modals function - CLOSES ALL AT ONCE
   const closeAllModals = () => {
     setIsNewFolderModalOpen(false);
     setIsDocumentEditorOpen(false);
@@ -52,7 +52,7 @@ export default function Home() {
     setIsAdvancedSearchOpen(false);
     setIsExportModalOpen(false);
     setIsImportModalOpen(false);
-    setIsTemplateModalOpen(false);
+    setIsTemplateModalOpen(false);  // TEMPLATE MODAL STARTS CLOSED
     setIsQuickActionsOpen(null);
     setIsDeleteModalOpen(false);
     setDeleteTargetType(null);
@@ -72,6 +72,20 @@ export default function Home() {
     };
     window.addEventListener('resize', resizeHandler, { passive: true });
     return () => window.removeEventListener('resize', resizeHandler);
+  }, []);
+
+  // Escape key handler to close modals
+  useEffect(() => {
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        closeAllModals();  // Close ALL modals
+      }
+    };
+
+    window.addEventListener('keydown', handleEscape);
+    return () => window.removeEventListener('keydown', handleEscape);
   }, []);
 
   // Recalculate folder counts dynamically
@@ -185,7 +199,7 @@ export default function Home() {
       isArchived: false,
     };
     dispatch({ type: 'ADD_DOCUMENT', payload: newDoc });
-    closeAllModals();
+    closeAllModals();  // Close ALL modals
   };
 
   const handleAddFolder = () => {
@@ -203,7 +217,7 @@ export default function Home() {
     } else {
       dispatch({ type: 'ADD_DOCUMENT', payload: document });
     }
-    closeAllModals();
+    closeAllModals();  // Close ALL modals
     setSelectedDocument(null);
   };
 
@@ -225,7 +239,7 @@ export default function Home() {
   const handleConfirmDelete = () => {
     if (!deleteTargetType) return;
 
-    // Find the target to delete
+    // Find to target to delete
     let targetId: string | null = null;
 
     if (deleteTargetType === 'document' && selectedDocument) {
@@ -242,7 +256,7 @@ export default function Home() {
       }
     }
 
-    closeAllModals();
+    closeAllModals();  // Close ALL modals
     setDeleteTargetType(null);
     setSelectedDocument(null);
   };
@@ -274,7 +288,7 @@ export default function Home() {
 
   const handleImportDocuments = (documents: Document[]) => {
     dispatch({ type: 'IMPORT_DOCUMENTS', payload: documents });
-    closeAllModals();
+    closeAllModals();  // Close ALL modals
   };
 
   const handleTagToggle = (tag: any) => {
@@ -330,7 +344,7 @@ export default function Home() {
           }}
           onTemplates={() => {
             closeAllModals();
-            setIsTemplateModalOpen(true);
+            setIsTemplateModalOpen(true);  // TEMPLATE MODAL OPENS HERE
           }}
         />
 
@@ -415,7 +429,7 @@ export default function Home() {
         )}
       </div>
 
-      {/* Modals - ShortcutModal COMPLETELY REMOVED */}
+      {/* Modals - ALL CLOSES PROPERLY */}
       <NewFolderModal
         isOpen={isNewFolderModalOpen}
         onClose={closeAllModals}
@@ -497,7 +511,7 @@ export default function Home() {
       />
 
       <TemplateModal
-        isOpen={isTemplateModalOpen}
+        isOpen={isTemplateModalOpen}  // TEMPLATE MODAL STATE (starts false, only opens on button click)
         onClose={closeAllModals}
         onSelectTemplate={handleNewDocumentFromTemplate}
       />
