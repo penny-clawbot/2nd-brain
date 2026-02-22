@@ -16,7 +16,7 @@ import { ExportModal } from './components/ExportModal';
 import { ImportModal } from './components/ImportModal';
 import { QuickActions } from './components/QuickActions';
 import { TemplateModal } from './components/TemplateModal';
-import { ShortcutModal } from './components/ShortcutModal';
+// ShortcutModal REMOVED - Completely taken out to fix auto-opening issue
 import { NewDocumentButton } from './components/NewDocumentButton';
 import { useApp } from './context/AppContext';
 import { Document, Folder } from './lib/types';
@@ -37,7 +37,6 @@ export default function Home() {
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
   const [isTemplateModalOpen, setIsTemplateModalOpen] = useState(false);
-  const [isShortcutModalOpen, setIsShortcutModalOpen] = useState(false);
   const [isQuickActionsOpen, setIsQuickActionsOpen] = useState<Document | null>(null);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [deleteTargetType, setDeleteTargetType] = useState<'document' | 'folder' | null>(null);
@@ -54,7 +53,6 @@ export default function Home() {
     setIsExportModalOpen(false);
     setIsImportModalOpen(false);
     setIsTemplateModalOpen(false);
-    setIsShortcutModalOpen(false);
     setIsQuickActionsOpen(null);
     setIsDeleteModalOpen(false);
     setDeleteTargetType(null);
@@ -74,36 +72,6 @@ export default function Home() {
     };
     window.addEventListener('resize', resizeHandler, { passive: true });
     return () => window.removeEventListener('resize', resizeHandler);
-  }, []);
-
-  // Escape key handler to close modals (NO CIRCULAR DEPENDENCIES)
-  useEffect(() => {
-    const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        e.stopPropagation();
-        closeAllModals();
-      }
-    };
-
-    window.addEventListener('keydown', handleEscape);
-    return () => window.removeEventListener('keydown', handleEscape);
-  }, []);
-
-  // SAFEGUARD: Ensure modal states start closed on mount (NO CIRCULAR DEPENDENCY)
-  useEffect(() => {
-    setIsShortcutModalOpen(false);
-    setIsTemplateModalOpen(false);
-    setIsAdvancedSearchOpen(false);
-    setIsExportModalOpen(false);
-    setIsImportModalOpen(false);
-    setIsDocumentEditorOpen(false);
-    setIsTagPickerOpen(false);
-    setIsQuickActionsOpen(null);
-    setIsDeleteModalOpen(false);
-    setDeleteTargetType(null);
-    setSelectedDocument(null);
-    setSelectedTags(undefined);
   }, []);
 
   // Recalculate folder counts dynamically
@@ -364,10 +332,6 @@ export default function Home() {
             closeAllModals();
             setIsTemplateModalOpen(true);
           }}
-          onShortcuts={() => {
-            closeAllModals();
-            setIsShortcutModalOpen(true);
-          }}
         />
 
         {/* Document List */}
@@ -451,7 +415,7 @@ export default function Home() {
         )}
       </div>
 
-      {/* Modals */}
+      {/* Modals - ShortcutModal COMPLETELY REMOVED */}
       <NewFolderModal
         isOpen={isNewFolderModalOpen}
         onClose={closeAllModals}
@@ -536,11 +500,6 @@ export default function Home() {
         isOpen={isTemplateModalOpen}
         onClose={closeAllModals}
         onSelectTemplate={handleNewDocumentFromTemplate}
-      />
-
-      <ShortcutModal
-        isOpen={isShortcutModalOpen}
-        onClose={closeAllModals}
       />
 
       {isQuickActionsOpen && selectedDocument && (
