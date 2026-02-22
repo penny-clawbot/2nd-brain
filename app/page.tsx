@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useMemo, useEffect } from 'react';
-import { Menu, Filter, Download, FileDown, FolderPlus, Star, Archive } from 'lucide-react';
+import { Menu, Filter, Download, Upload, FileDown, FolderPlus, Star, Archive } from 'lucide-react';
 import { Header } from './components/Header';
 import { Sidebar } from './components/Sidebar';
 import { DocumentList } from './components/DocumentList';
@@ -26,13 +26,13 @@ const ITEMS_PER_PAGE = 10;
 export default function Home() {
   const { state, dispatch } = useApp();
 
-  // Modal states
+  // Modal states - all start at false
   const [isNewFolderModalOpen, setIsNewFolderModalOpen] = useState(false);
   const [isDocumentEditorOpen, setIsDocumentEditorOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [selectedDocument, setSelectedDocument] = useState<Document | null>(null);
   const [isTagPickerOpen, setIsTagPickerOpen] = useState(false);
-  const [selectedTags, setSelectedTags] = useState(state.documents.find((d) => d.id === selectedDocument?.id)?.tags || []);
+  const [selectedTags, setSelectedTags] = useState<Document['tags'] | undefined>(undefined);
   const [isAdvancedSearchOpen, setIsAdvancedSearchOpen] = useState(false);
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
@@ -46,7 +46,7 @@ export default function Home() {
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [deleteTargetType, setDeleteTargetType] = useState<'document' | 'folder' | null>(null);
 
-  // Close all modals function
+  // Function to close all modals
   const closeAllModals = () => {
     setIsNewFolderModalOpen(false);
     setIsDocumentEditorOpen(false);
@@ -61,6 +61,7 @@ export default function Home() {
     setIsDeleteModalOpen(false);
     setDeleteTargetType(null);
     setSelectedDocument(null);
+    setSelectedTags(undefined);
   };
 
   // Detect mobile viewport
@@ -70,14 +71,19 @@ export default function Home() {
     };
 
     checkMobile();
-    window.addEventListener('resize', checkMobile);
-    return () => window.removeEventListener('resize', checkMobile);
+    const resizeHandler = () => {
+      requestAnimationFrame(checkMobile);
+    };
+    window.addEventListener('resize', resizeHandler, { passive: true });
+    return () => window.removeEventListener('resize', resizeHandler);
   }, []);
 
   // Escape key handler to close modals
   useEffect(() => {
     const handleEscape = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
         closeAllModals();
       }
     };
@@ -101,7 +107,7 @@ export default function Home() {
         !state.advancedSearch.query ||
         doc.title.toLowerCase().includes(state.advancedSearch.query.toLowerCase()) ||
         doc.description.toLowerCase().includes(state.advancedSearch.query.toLowerCase()) ||
-        doc.content?.toLowerCase().includes(state.advancedSearch.query.toLowerCase());
+        (doc.content || '').toLowerCase().includes(state.advancedSearch.query.toLowerCase());
 
       const matchesDateRange =
         !state.advancedSearch.dateRange.start ||
@@ -135,7 +141,7 @@ export default function Home() {
         !state.searchQuery ||
         doc.title.toLowerCase().includes(state.searchQuery.toLowerCase()) ||
         doc.description.toLowerCase().includes(state.searchQuery.toLowerCase()) ||
-        doc.content?.toLowerCase().includes(state.searchQuery.toLowerCase());
+        (doc.content || '').toLowerCase().includes(state.searchQuery.toLowerCase());
 
       const matchesFolder =
         state.selectedFolder === null ||
@@ -174,13 +180,13 @@ export default function Home() {
 
   const handleDocumentClick = (document: Document) => {
     setSelectedDocument(document);
-    setSelectedTags(document.tags || []);
+    setSelectedTags(document.tags);
     setIsDocumentEditorOpen(true);
   };
 
   const handleNewDocument = () => {
     setSelectedDocument(null);
-    setSelectedTags([]);
+    setSelectedTags(undefined);
     setIsDocumentEditorOpen(true);
   };
 
@@ -193,6 +199,8 @@ export default function Home() {
       folder: template.folder,
       date: new Date().toISOString().split('T')[0],
       tags: [],
+      isFavorite: false,
+      isArchived: false,
     };
     dispatch({ type: 'ADD_DOCUMENT', payload: newDoc });
     closeAllModals();
@@ -288,10 +296,13 @@ export default function Home() {
   };
 
   const handleTagToggle = (tag: any) => {
-    const isSelected = selectedTags.some((t: any) => t.id === tag.id);
-    setSelectedTags(
-      isSelected ? selectedTags.filter((t: any) => t.id !== tag.id) : [...selectedTags, tag]
-    );
+    const currentTags = selectedTags || [];
+    const isSelected = currentTags.some((t: any) => t.id === tag.id);
+    const newTags = isSelected
+      ? currentTags.filter((t: any) => t.id !== tag.id)
+      : [...currentTags, tag];
+
+    setSelectedTags(newTags);
   };
 
   const sidebarContent = (
@@ -357,6 +368,7 @@ export default function Home() {
               setSelectedDocument(doc);
             }}
           />
+
           {/* Pagination */}
           {totalPages > 1 && (
             <div className="flex items-center justify-between px-6 py-4 border-t border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900">
@@ -454,7 +466,7 @@ export default function Home() {
       <TagPicker
         isOpen={isTagPickerOpen}
         onClose={closeAllModals}
-        selectedTags={selectedTags}
+        selectedTags={selectedTags || []}
         onTagToggle={handleTagToggle}
         onCreateTag={(name: string) => {
           const TAG_COLORS = [

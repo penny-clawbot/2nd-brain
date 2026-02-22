@@ -128,6 +128,20 @@ function appReducer(state: AppState, action: AppAction): AppState {
 export function AppProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(appReducer, initialState);
 
+  // SAFEGUARD: Clear any cached modal states on mount
+  useEffect(() => {
+    // Clear any localStorage entries that might be causing auto-opening modals
+    try {
+      localStorage.removeItem('shortcutModalOpen');
+      localStorage.removeItem('templateModalOpen');
+      localStorage.removeItem('advancedSearchOpen');
+      localStorage.removeItem('importModalOpen');
+      localStorage.removeItem('exportModalOpen');
+    } catch (error) {
+      console.error('Failed to clear cached modal states:', error);
+    }
+  }, []);
+
   // Load from localStorage on mount
   useEffect(() => {
     const savedDocuments = storage.documents.get();
