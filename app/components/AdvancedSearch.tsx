@@ -1,6 +1,7 @@
 "use client";
 
-import { X, Calendar, Filter, Search } from 'lucide-react';
+import { useState } from 'react';
+import { X, Filter, Calendar, Search, Check } from 'lucide-react';
 import { cn } from '../lib/utils';
 
 interface AdvancedSearchProps {
@@ -39,10 +40,20 @@ export function AdvancedSearch({
     onFolderChange([]);
   };
 
+  // Backdrop click handler
+  const handleBackdropClick = (e: React.MouseEvent) => {
+    if (e.target === e.currentTarget) {
+      onClose();
+    }
+  };
+
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+    <div
+      onClick={handleBackdropClick}
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm"
+    >
       <div className="w-full max-w-lg bg-white dark:bg-gray-900 rounded-lg shadow-xl border border-gray-200 dark:border-gray-800">
         <div className="flex items-center justify-between p-4 border-b border-gray-200 dark:border-gray-800">
           <div className="flex items-center gap-2">
@@ -69,9 +80,9 @@ export function AdvancedSearch({
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
               <input
                 type="text"
+                placeholder="Search in title, description, or content..."
                 value={searchQuery}
                 onChange={(e) => onSearch(e.target.value)}
-                placeholder="Search in title, description, or content..."
                 className="w-full pl-9 pr-4 py-2 border border-gray-300 dark:border-gray-700 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-gray-500 dark:focus:ring-gray-600"
               />
             </div>
@@ -79,8 +90,8 @@ export function AdvancedSearch({
 
           {/* Date Range */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-              <Calendar className="inline h-4 w-4 mr-1" />
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2 flex items-center gap-2">
+              <Calendar className="h-4 w-4" />
               Date Range
             </label>
             <div className="grid grid-cols-2 gap-3">
@@ -122,11 +133,11 @@ export function AdvancedSearch({
                     key={folder.id}
                     onClick={() => handleFolderToggle(folder.id)}
                     className={cn(
-                      'px-3 py-1.5 rounded-full text-sm font-medium transition-all duration-200',
+                      'px-3 py-1.5 rounded-full text-sm font-medium transition-all',
                       'border border-gray-300 dark:border-gray-700',
                       isSelected
                         ? 'bg-gray-900 dark:bg-white text-white dark:text-gray-900 border-gray-900 dark:border-white'
-                        : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700'
+                        : 'bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 hover:border-gray-400 dark:hover:border-gray-600'
                     )}
                   >
                     {folder.name} ({folder.count})
@@ -151,7 +162,7 @@ export function AdvancedSearch({
             </button>
             <button
               onClick={onClose}
-              className="px-6 py-2 text-sm font-medium text-white bg-gray-900 dark:bg-white dark:text-gray-900 rounded-md hover:bg-gray-800 dark:hover:bg-gray-100 transition-colors"
+              className="px-6 py-2.5 text-sm font-medium text-white bg-gray-900 dark:bg-white dark:text-gray-900 rounded-md hover:bg-gray-800 dark:hover:bg-gray-100 transition-colors"
             >
               Apply Filters
             </button>
