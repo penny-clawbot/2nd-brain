@@ -1,8 +1,8 @@
 "use client";
 
 import { createContext, useContext, useReducer, useEffect, ReactNode } from 'react';
-import { AppState, AppAction, Document, Folder, Tag } from '../lib/types';
-import { mockDocuments, mockFolders, mockTags } from '../lib/mock-data';
+import { AppState, AppAction, Document, Folder, Tag, Template } from '../lib/types';
+import { mockDocuments, mockFolders, mockTags, mockTemplates } from '../lib/mock-data';
 import { storage } from '../lib/storage';
 
 const AppContext = createContext<{
@@ -14,6 +14,7 @@ const initialState: AppState = {
   documents: mockDocuments,
   folders: mockFolders,
   tags: mockTags,
+  templates: mockTemplates,
   searchQuery: '',
   selectedFolder: null,
   advancedSearch: {
@@ -65,12 +66,6 @@ function appReducer(state: AppState, action: AppAction): AppState {
         folders: state.folders.filter((folder) => folder.id !== action.payload),
       };
 
-    case 'SET_SEARCH_QUERY':
-      return { ...state, searchQuery: action.payload };
-
-    case 'SET_SELECTED_FOLDER':
-      return { ...state, selectedFolder: action.payload };
-
     case 'SET_TAGS':
       return { ...state, tags: action.payload };
 
@@ -83,8 +78,47 @@ function appReducer(state: AppState, action: AppAction): AppState {
         tags: state.tags.filter((tag) => tag.id !== action.payload),
       };
 
+    case 'SET_SEARCH_QUERY':
+      return { ...state, searchQuery: action.payload };
+
+    case 'SET_SELECTED_FOLDER':
+      return { ...state, selectedFolder: action.payload };
+
     case 'SET_ADVANCED_SEARCH':
       return { ...state, advancedSearch: action.payload };
+
+    case 'TOGGLE_FAVORITE':
+      return {
+        ...state,
+        documents: state.documents.map((doc) =>
+          doc.id === action.payload ? { ...doc, isFavorite: !doc.isFavorite } : doc
+        ),
+      };
+
+    case 'TOGGLE_ARCHIVE':
+      return {
+        ...state,
+        documents: state.documents.map((doc) =>
+          doc.id === action.payload ? { ...doc, isArchived: !doc.isArchived } : doc
+        ),
+      };
+
+    case 'IMPORT_DOCUMENTS':
+      return { ...state, documents: [...action.payload, ...state.documents] };
+
+    case 'DUPLICATE_DOCUMENT':
+      return { ...state, documents: [action.payload, ...state.documents] };
+
+    case 'MOVE_DOCUMENT_TO_FOLDER':
+      return {
+        ...state,
+        documents: state.documents.map((doc) =>
+          doc.id === action.payload.id ? { ...doc, folder: state.folders.find((f) => f.id === action.payload.folderId)?.name || doc.folder } : doc
+        ),
+      };
+
+    case 'SET_TEMPLATES':
+      return { ...state, templates: action.payload };
 
     default:
       return state;

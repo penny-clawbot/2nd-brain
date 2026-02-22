@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useMemo, useEffect } from 'react';
-import { Menu, Filter, Download } from 'lucide-react';
+import { Menu, Filter, Download, FileDown, FolderPlus, Star, Archive } from 'lucide-react';
 import { Header } from './components/Header';
 import { Sidebar } from './components/Sidebar';
 import { DocumentList } from './components/DocumentList';
@@ -13,24 +13,32 @@ import { RichTextEditor } from './components/RichTextEditor';
 import { TagPicker } from './components/TagPicker';
 import { AdvancedSearch } from './components/AdvancedSearch';
 import { ExportModal } from './components/ExportModal';
+import { ImportModal } from './components/ImportModal';
+import { QuickActions } from './components/QuickActions';
+import { TemplateModal } from './components/TemplateModal';
+import { ShortcutModal } from './components/ShortcutModal';
 import { NewDocumentButton } from './components/NewDocumentButton';
 import { useApp } from './context/AppContext';
-import { Document, Folder, Tag } from './lib/types';
+import { Document, Folder } from './lib/types';
 
 const ITEMS_PER_PAGE = 10;
 
 export default function Home() {
   const { state, dispatch } = useApp();
 
-  // State for modals
+  // Modal states
   const [isNewFolderModalOpen, setIsNewFolderModalOpen] = useState(false);
   const [isDocumentEditorOpen, setIsDocumentEditorOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [selectedDocument, setSelectedDocument] = useState<Document | null>(null);
   const [isTagPickerOpen, setIsTagPickerOpen] = useState(false);
-  const [selectedTags, setSelectedTags] = useState<Tag[]>([]);
+  const [selectedTags, setSelectedTags] = useState(state.documents.find((d) => d.id === selectedDocument?.id)?.tags || []);
   const [isAdvancedSearchOpen, setIsAdvancedSearchOpen] = useState(false);
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
+  const [isImportModalOpen, setIsImportModalOpen] = useState(false);
+  const [isTemplateModalOpen, setIsTemplateModalOpen] = useState(false);
+  const [isShortcutModalOpen, setIsShortcutModalOpen] = useState(false);
+  const [isQuickActionsOpen, setIsQuickActionsOpen] = useState<Document | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [isMobile, setIsMobile] = useState(false);
 
@@ -53,7 +61,7 @@ export default function Home() {
   const foldersWithCounts = useMemo(() => {
     return state.folders.map((folder) => ({
       ...folder,
-      count: state.documents.filter((doc) => doc.folder === folder.name).length,
+      count: state.documents.filter((doc) => doc.folder === folder.name && !doc.isArchived).length,
     }));
   }, [state.documents, state.folders]);
 
@@ -79,7 +87,9 @@ export default function Home() {
             foldersWithCounts.find((f) => f.id === folderId)?.name === doc.folder
         );
 
-      return matchesAdvancedQuery && matchesDateRange && matchesFolder;
+      const matchesArchived = !doc.isArchived;
+
+      return matchesAdvancedQuery && matchesDateRange && matchesFolder && matchesArchived;
     });
   }, [
     state.documents,
@@ -102,7 +112,9 @@ export default function Home() {
         state.selectedFolder === null ||
         foldersWithCounts.find((f) => f.id === state.selectedFolder)?.name === doc.folder;
 
-      return matchesSearch && matchesFolder;
+      const matchesArchived = !doc.isArchived;
+
+      return matchesSearch && matchesFolder && matchesArchived;
     });
   }, [state.documents, state.searchQuery, state.selectedFolder, foldersWithCounts]);
 
@@ -133,12 +145,27 @@ export default function Home() {
 
   const handleDocumentClick = (document: Document) => {
     setSelectedDocument(document);
+    setSelectedTags(document.tags || []);
     setIsDocumentEditorOpen(true);
   };
 
   const handleNewDocument = () => {
     setSelectedDocument(null);
+    setSelectedTags([]);
     setIsDocumentEditorOpen(true);
+  };
+
+  const handleNewDocumentFromTemplate = (template: any) => {
+    const newDoc = {
+      id: Date.now().toString(),
+      title: template.name,
+      description: 'Created from template',
+      content: template.content,
+      folder: template.folder,
+      date: new Date().toISOString().split('T')[0],
+      tags: [],
+    };
+    dispatch({ type: 'ADD_DOCUMENT', payload: newDoc });
   };
 
   const handleAddFolder = () => {
@@ -156,6 +183,8 @@ export default function Home() {
     } else {
       dispatch({ type: 'ADD_DOCUMENT', payload: document });
     }
+    setIsDocumentEditorOpen(false);
+    setSelectedDocument(null);
   };
 
   const handleDeleteDocument = (document: Document) => {
@@ -164,7 +193,7 @@ export default function Home() {
   };
 
   const handleDeleteFolder = (folder: Folder) => {
-    const docsInFolder = state.documents.filter((doc) => doc.folder === folder.name);
+    const docsInFolder = state.documents.filter((doc) => doc.folder === folder.name && !doc.isArchived);
     if (docsInFolder.length > 0) {
       alert(`Cannot delete "${folder.name}" folder. It contains ${docsInFolder.length} document(s). Please move or delete documents first.`);
       return;
@@ -174,16 +203,15 @@ export default function Home() {
   };
 
   const handleConfirmDelete = () => {
-    if (deleteTargetType === null) return;
+    if (!deleteTargetType) return;
 
     // Find the target to delete
     let targetId: string | null = null;
 
-    if (deleteTargetType === 'document') {
-      const doc = state.documents.find((d) => d.title === selectedDocument?.title);
-      if (doc) targetId = doc.id;
+    if (deleteTargetType === 'document' && selectedDocument) {
+      targetId = selectedDocument.id;
     } else if (deleteTargetType === 'folder') {
-      targetId = state.selectedFolder || null;
+      targetId = state.selectedFolder;
     }
 
     if (targetId) {
@@ -196,31 +224,39 @@ export default function Home() {
 
     setIsDeleteModalOpen(false);
     setDeleteTargetType(null);
+    setSelectedDocument(null);
   };
 
-  const handleTagToggle = (tag: Tag) => {
-    const isSelected = selectedTags.some((t) => t.id === tag.id);
-    setSelectedTags(
-      isSelected ? selectedTags.filter((t) => t.id !== tag.id) : [...selectedTags, tag]
-    );
-  };
-
-  const handleCreateTag = (name: string) => {
-    const TAG_COLORS = [
-      'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300',
-      'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300',
-      'bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300',
-      'bg-orange-100 dark:bg-orange-900/30 text-orange-700 dark:text-orange-300',
-      'bg-pink-100 dark:bg-pink-900/30 text-pink-700 dark:text-pink-300',
-      'bg-cyan-100 dark:bg-cyan-900/30 text-cyan-700 dark:text-cyan-300',
-    ];
-    const color = TAG_COLORS[state.tags.length % TAG_COLORS.length];
-    const tag: Tag = {
+  const handleDuplicateDocument = (document: Document) => {
+    const newDoc = {
+      ...document,
       id: Date.now().toString(),
-      name: name.trim(),
-      color,
+      title: `${document.title} (Copy)`,
     };
-    dispatch({ type: 'ADD_TAG', payload: tag });
+    dispatch({ type: 'DUPLICATE_DOCUMENT', payload: newDoc });
+  };
+
+  const handleToggleFavorite = (document: Document) => {
+    dispatch({ type: 'TOGGLE_FAVORITE', payload: document.id });
+  };
+
+  const handleToggleArchive = (document: Document) => {
+    dispatch({ type: 'TOGGLE_ARCHIVE', payload: document.id });
+  };
+
+  const handleMoveToFolder = (docId: string, folderId: string) => {
+    dispatch({ type: 'MOVE_DOCUMENT_TO_FOLDER', payload: { id: docId, folderId } });
+  };
+
+  const handleImportDocuments = (documents: Document[]) => {
+    dispatch({ type: 'IMPORT_DOCUMENTS', payload: documents });
+  };
+
+  const handleTagToggle = (tag: any) => {
+    const isSelected = selectedTags.some((t: any) => t.id === tag.id);
+    setSelectedTags(
+      isSelected ? selectedTags.filter((t: any) => t.id !== tag.id) : [...selectedTags, tag]
+    );
   };
 
   const sidebarContent = (
@@ -254,6 +290,9 @@ export default function Home() {
           onNewDocument={handleNewDocument}
           onAdvancedSearch={() => setIsAdvancedSearchOpen(true)}
           onExport={() => setIsExportModalOpen(true)}
+          onImport={() => setIsImportModalOpen(true)}
+          onTemplates={() => setIsTemplateModalOpen(true)}
+          onShortcuts={() => setIsShortcutModalOpen(true)}
         />
 
         {/* Document List */}
@@ -263,17 +302,70 @@ export default function Home() {
             count={displayDocuments.length}
             onDocumentClick={handleDocumentClick}
             onDeleteDocument={handleDeleteDocument}
+            onQuickActions={(doc: Document) => {
+              setIsQuickActionsOpen(doc);
+              setSelectedDocument(doc);
+            }}
           />
-
           {/* Pagination */}
           {totalPages > 1 && (
-            <Pagination
-              currentPage={currentPage}
-              totalPages={totalPages}
-              onPageChange={setCurrentPage}
-              totalItems={displayDocuments.length}
-              itemsPerPage={ITEMS_PER_PAGE}
-            />
+            <div className="flex items-center justify-between px-6 py-4 border-t border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900">
+              <p className="text-sm text-gray-600 dark:text-gray-400">
+                Showing {(currentPage - 1) * ITEMS_PER_PAGE + 1} to {Math.min(currentPage * ITEMS_PER_PAGE, displayDocuments.length)} of {displayDocuments.length} results
+              </p>
+
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => setCurrentPage(currentPage - 1)}
+                  disabled={currentPage === 1}
+                  className="p-2 rounded-md transition-colors hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-700 dark:text-gray-300 disabled:text-gray-300 dark:disabled:text-gray-600 disabled:cursor-not-allowed"
+                >
+                  Previous
+                </button>
+
+                <div className="flex items-center gap-1">
+                  {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => {
+                    const showPage =
+                      page === 1 ||
+                      page === totalPages ||
+                      (page >= currentPage - 1 && page <= currentPage + 1);
+
+                    if (!showPage) {
+                      if (page === currentPage - 2 || page === currentPage + 2) {
+                        return (
+                          <span key={page} className="px-2 text-sm text-gray-400">
+                            ...
+                          </span>
+                        );
+                      }
+                      return null;
+                    }
+
+                    return (
+                      <button
+                        key={page}
+                        onClick={() => setCurrentPage(page)}
+                        className={`w-8 h-8 rounded-md text-sm font-medium transition-colors ${
+                          currentPage === page
+                            ? 'bg-gray-900 dark:bg-white text-white dark:text-gray-900'
+                            : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800'
+                        }`}
+                      >
+                        {page}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <button
+                  onClick={() => setCurrentPage(currentPage + 1)}
+                  disabled={currentPage === totalPages}
+                  className="p-2 rounded-md transition-colors hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-700 dark:text-gray-300 disabled:text-gray-300 dark:disabled:text-gray-600 disabled:cursor-not-allowed"
+                >
+                  Next
+                </button>
+              </div>
+            </div>
           )}
         </main>
 
@@ -292,13 +384,19 @@ export default function Home() {
       <DocumentEditor
         document={selectedDocument}
         isOpen={isDocumentEditorOpen}
-        onClose={() => setIsDocumentEditorOpen(false)}
+        onClose={() => {
+          setIsDocumentEditorOpen(false);
+          setSelectedDocument(null);
+        }}
         onSave={handleSaveDocument}
       />
 
       <DeleteConfirmModal
         isOpen={isDeleteModalOpen}
-        onClose={() => setIsDeleteModalOpen(false)}
+        onClose={() => {
+          setIsDeleteModalOpen(false);
+          setDeleteTargetType(null);
+        }}
         onConfirm={handleConfirmDelete}
         title={deleteTargetType === 'folder' ? 'Delete Folder?' : 'Delete Document?'}
         message={
@@ -314,20 +412,36 @@ export default function Home() {
         onClose={() => setIsTagPickerOpen(false)}
         selectedTags={selectedTags}
         onTagToggle={handleTagToggle}
-        onCreateTag={handleCreateTag}
+        onCreateTag={(name: string) => {
+          const TAG_COLORS = [
+            'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300',
+            'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300',
+            'bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300',
+            'bg-orange-100 dark:bg-orange-900/30 text-orange-700 dark:text-orange-300',
+            'bg-pink-100 dark:bg-pink-900/30 text-pink-700 dark:text-pink-300',
+            'bg-cyan-100 dark:bg-cyan-900/30 text-cyan-700 dark:text-cyan-300',
+          ];
+          const color = TAG_COLORS[state.tags.length % TAG_COLORS.length];
+          const tag = {
+            id: Date.now().toString(),
+            name: name.trim(),
+            color,
+          };
+          dispatch({ type: 'ADD_TAG', payload: tag });
+        }}
         availableTags={state.tags}
       />
 
       <AdvancedSearch
         isOpen={isAdvancedSearchOpen}
         onClose={() => setIsAdvancedSearchOpen(false)}
-        onSearch={(query) => {
+        onSearch={(query: string) => {
           dispatch({ type: 'SET_ADVANCED_SEARCH', payload: { ...state.advancedSearch, query } });
         }}
-        onDateRangeChange={(start, end) => {
+        onDateRangeChange={(start: string, end: string) => {
           dispatch({ type: 'SET_ADVANCED_SEARCH', payload: { ...state.advancedSearch, dateRange: { start, end } } });
         }}
-        onFolderChange={(folderIds) => {
+        onFolderChange={(folderIds: string[]) => {
           dispatch({ type: 'SET_ADVANCED_SEARCH', payload: { ...state.advancedSearch, selectedFolders: folderIds } });
         }}
         searchQuery={state.advancedSearch.query}
@@ -341,73 +455,35 @@ export default function Home() {
         onClose={() => setIsExportModalOpen(false)}
         documents={displayDocuments}
       />
-    </div>
-  );
-}
 
-function Pagination({ currentPage, totalPages, onPageChange, totalItems, itemsPerPage }: any) {
-  if (totalPages <= 1) return null;
+      <ImportModal
+        isOpen={isImportModalOpen}
+        onClose={() => setIsImportModalOpen(false)}
+        onImport={handleImportDocuments}
+      />
 
-  const startItem = (currentPage - 1) * itemsPerPage + 1;
-  const endItem = Math.min(currentPage * itemsPerPage, totalItems);
+      <TemplateModal
+        isOpen={isTemplateModalOpen}
+        onClose={() => setIsTemplateModalOpen(false)}
+        onSelectTemplate={handleNewDocumentFromTemplate}
+      />
 
-  return (
-    <div className="flex items-center justify-between px-6 py-4 border-t border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900">
-      <p className="text-sm text-gray-600 dark:text-gray-400">
-        Showing {startItem} to {endItem} of {totalItems} results
-      </p>
+      <ShortcutModal
+        isOpen={isShortcutModalOpen}
+        onClose={() => setIsShortcutModalOpen(false)}
+      />
 
-      <div className="flex items-center gap-2">
-        <button
-          onClick={() => onPageChange(currentPage - 1)}
-          disabled={currentPage === 1}
-          className="p-2 rounded-md transition-colors hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-700 dark:text-gray-300 disabled:text-gray-300 dark:disabled:text-gray-600 disabled:cursor-not-allowed"
-        >
-          Previous
-        </button>
-
-        <div className="flex items-center gap-1">
-          {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => {
-            const showPage =
-              page === 1 ||
-              page === totalPages ||
-              (page >= currentPage - 1 && page <= currentPage + 1);
-
-            if (!showPage) {
-              if (page === currentPage - 2 || page === currentPage + 2) {
-                return (
-                  <span key={page} className="px-2 text-sm text-gray-400">
-                    ...
-                  </span>
-                );
-              }
-              return null;
-            }
-
-            return (
-              <button
-                key={page}
-                onClick={() => onPageChange(page)}
-                className={`w-8 h-8 rounded-md text-sm font-medium transition-colors ${
-                  currentPage === page
-                    ? 'bg-gray-900 dark:bg-white text-white dark:text-gray-900'
-                    : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800'
-                }`}
-              >
-                {page}
-              </button>
-            );
-          })}
-        </div>
-
-        <button
-          onClick={() => onPageChange(currentPage + 1)}
-          disabled={currentPage === totalPages}
-          className="p-2 rounded-md transition-colors hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-700 dark:text-gray-300 disabled:text-gray-300 dark:disabled:text-gray-600 disabled:cursor-not-allowed"
-        >
-          Next
-        </button>
-      </div>
+      {isQuickActionsOpen && selectedDocument && (
+        <QuickActions
+          document={selectedDocument}
+          onDuplicate={handleDuplicateDocument}
+          onFavorite={handleToggleFavorite}
+          onArchive={handleToggleArchive}
+          onMoveToFolder={handleMoveToFolder}
+          folders={state.folders}
+          showLabel={false}
+        />
+      )}
     </div>
   );
 }

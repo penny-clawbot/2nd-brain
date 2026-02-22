@@ -8,6 +8,7 @@ interface DocumentListProps {
   count: number;
   onDocumentClick?: (document: Document) => void;
   onDeleteDocument?: (document: Document) => void;
+  onQuickActions?: (document: Document) => void;
 }
 
 export function DocumentList({
@@ -15,6 +16,7 @@ export function DocumentList({
   count,
   onDocumentClick,
   onDeleteDocument,
+  onQuickActions,
 }: DocumentListProps) {
   if (documents.length === 0) {
     return (
@@ -45,8 +47,11 @@ export function DocumentList({
             date={document.date}
             folder={document.folder}
             tags={document.tags}
+            isFavorite={document.isFavorite}
+            isArchived={document.isArchived}
             onClick={() => onDocumentClick?.(document)}
             onDelete={() => onDeleteDocument?.(document)}
+            onQuickActions={() => onQuickActions?.(document)}
           />
         ))}
       </div>
