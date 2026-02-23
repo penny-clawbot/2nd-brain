@@ -14,6 +14,13 @@ interface ExportModalProps {
 export function ExportModal({ isOpen, onClose, documents }: ExportModalProps) {
   const [exportFormat, setExportFormat] = useState<'json' | 'markdown' | 'html'>('json');
 
+  // Backdrop click handler
+  const handleBackdropClick = (e: React.MouseEvent) => {
+    if (e.target === e.currentTarget) {
+      onClose();
+    }
+  };
+
   const handleExport = () => {
     let content = '';
     let filename = '';
@@ -91,7 +98,7 @@ ${documents
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+    <div onClick={handleBackdropClick} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
       <div className="w-full max-w-md bg-white dark:bg-gray-900 rounded-lg shadow-xl border border-gray-200 dark:border-gray-800">
         <div className="flex items-center justify-between p-4 border-b border-gray-200 dark:border-gray-800">
           <div className="flex items-center gap-2">
