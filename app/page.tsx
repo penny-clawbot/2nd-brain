@@ -16,6 +16,7 @@ import { ExportModal } from './components/ExportModal';
 import { ImportModal } from './components/ImportModal';
 import { QuickActions } from './components/QuickActions';
 import { TemplateModal } from './components/TemplateModal';
+import { ShortcutModal } from './components/ShortcutModal';
 import { NewDocumentButton } from './components/NewDocumentButton';
 import { useApp } from './context/AppContext';
 import { Document, Folder } from './lib/types';
@@ -24,7 +25,7 @@ import { templates, getTemplateDate } from './lib/mock-data';
 const ITEMS_PER_PAGE = 10;
 
 export default function Home() {
-  const { state, dispatch } = useApp();
+  const { state, dispatch, setShowArchived } = useApp();
 
   // Modal states - ALL START AT FALSE
   const [isNewFolderModalOpen, setIsNewFolderModalOpen] = useState(false);
@@ -37,6 +38,7 @@ export default function Home() {
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
   const [isTemplateModalOpen, setIsTemplateModalOpen] = useState(false);  // Template modal starts CLOSED
+  const [isShortcutModalOpen, setIsShortcutModalOpen] = useState(false);
   const [isQuickActionsOpen, setIsQuickActionsOpen] = useState<Document | null>(null);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [deleteTargetType, setDeleteTargetType] = useState<'document' | 'folder' | null>(null);
@@ -53,6 +55,7 @@ export default function Home() {
     setIsExportModalOpen(false);
     setIsImportModalOpen(false);
     setIsTemplateModalOpen(false);  // TEMPLATE MODAL STARTS CLOSED
+    setIsShortcutModalOpen(false);
     setIsQuickActionsOpen(null);
     setIsDeleteModalOpen(false);
     setDeleteTargetType(null);
@@ -84,8 +87,22 @@ export default function Home() {
       }
     };
 
+    // Keyboard shortcuts handler
+    const handleKeyboardShortcuts = (e: KeyboardEvent) => {
+      // Open shortcuts modal with ?
+      if (e.key === '?' && !e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        e.preventDefault();
+        closeAllModals();
+        setIsShortcutModalOpen(true);
+      }
+    };
+
     window.addEventListener('keydown', handleEscape);
-    return () => window.removeEventListener('keydown', handleEscape);
+    window.addEventListener('keydown', handleKeyboardShortcuts);
+    return () => {
+      window.removeEventListener('keydown', handleEscape);
+      window.removeEventListener('keydown', handleKeyboardShortcuts);
+    };
   }, []);
 
   // Recalculate folder counts dynamically
@@ -118,7 +135,7 @@ export default function Home() {
             foldersWithCounts.find((f) => f.id === folderId)?.name === doc.folder
         );
 
-      const matchesArchived = !doc.isArchived;
+      const matchesArchived = state.showArchived ? true : !doc.isArchived;
 
       return matchesAdvancedQuery && matchesDateRange && matchesFolder && matchesArchived;
     });
@@ -128,6 +145,7 @@ export default function Home() {
     state.advancedSearch.dateRange,
     state.advancedSearch.selectedFolders,
     foldersWithCounts,
+    state.showArchived,
   ]);
 
   // Basic search filter (legacy, for quick search bar)
@@ -143,11 +161,11 @@ export default function Home() {
         state.selectedFolder === null ||
         foldersWithCounts.find((f) => f.id === state.selectedFolder)?.name === doc.folder;
 
-      const matchesArchived = !doc.isArchived;
+      const matchesArchived = state.showArchived ? true : !doc.isArchived;
 
       return matchesSearch && matchesFolder && matchesArchived;
     });
-  }, [state.documents, state.searchQuery, state.selectedFolder, foldersWithCounts]);
+  }, [state.documents, state.searchQuery, state.selectedFolder, foldersWithCounts, state.showArchived]);
 
   // Use advanced search if open, otherwise use basic
   const displayDocuments = isAdvancedSearchOpen ? filteredDocuments : basicFilteredDocuments;
@@ -346,7 +364,24 @@ export default function Home() {
             closeAllModals();
             setIsTemplateModalOpen(true);  // TEMPLATE MODAL OPENS HERE
           }}
+          onShortcuts={() => {
+            closeAllModals();
+            setIsShortcutModalOpen(true);
+          }}
         />
+
+        {/* Show Archived Toggle */}
+        <div className="px-6 py-3 border-b border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900">
+          <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={state.showArchived}
+              onChange={(e) => setShowArchived(e.target.checked)}
+              className="rounded border-gray-300 dark:border-gray-600 text-gray-900 dark:text-white focus:ring-gray-500 dark:focus:ring-gray-600"
+            />
+            Show archived documents
+          </label>
+        </div>
 
         {/* Document List */}
         <main className="flex-1 p-6 overflow-auto">
@@ -514,6 +549,11 @@ export default function Home() {
         isOpen={isTemplateModalOpen}  // TEMPLATE MODAL STATE (starts false, only opens on button click)
         onClose={closeAllModals}
         onSelectTemplate={handleNewDocumentFromTemplate}
+      />
+
+      <ShortcutModal
+        isOpen={isShortcutModalOpen}
+        onClose={closeAllModals}
       />
 
       {isQuickActionsOpen && selectedDocument && (

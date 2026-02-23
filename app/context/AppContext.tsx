@@ -23,6 +23,7 @@ const initialState: AppState = {
   templates: templates,
   searchQuery: '',
   selectedFolder: null,
+  showArchived: false,
   advancedSearch: {
     query: '',
     dateRange: { start: '', end: '' },
@@ -88,6 +89,9 @@ function appReducer(state: AppState, action: AppAction): AppState {
     case 'SET_SELECTED_FOLDER':
       return { ...state, selectedFolder: action.payload };
 
+    case 'SET_SHOW_ARCHIVED':
+      return { ...state, showArchived: action.payload };
+
     case 'SET_ADVANCED_SEARCH':
       return {
         ...state,
@@ -143,6 +147,7 @@ const AppContext = createContext<{
   deleteTag: (tag: string) => void;
   setSearchQuery: (query: string) => void;
   setSelectedFolder: (folderId: string | null) => void;
+  setShowArchived: (show: boolean) => void;
   setAdvancedSearch: (search: AppState['advancedSearch']) => void;
   importDocuments: (documents: Document[]) => void;
   exportDocuments: (documents: Document[]) => void;
@@ -226,6 +231,10 @@ export const AppProvider = ({ children }: { children?: ReactNode }) => {
     dispatch({ type: 'SET_SELECTED_FOLDER', payload: folderId });
   };
 
+  const setShowArchived = (show: boolean) => {
+    dispatch({ type: 'SET_SHOW_ARCHIVED', payload: show });
+  };
+
   const setAdvancedSearch = (search: AppState['advancedSearch']) => {
     dispatch({ type: 'SET_ADVANCED_SEARCH', payload: search });
   };
@@ -275,6 +284,7 @@ export const AppProvider = ({ children }: { children?: ReactNode }) => {
     deleteTag,
     setSearchQuery,
     setSelectedFolder,
+    setShowArchived,
     setAdvancedSearch,
     importDocuments,
     exportDocuments,

@@ -39,6 +39,7 @@ export interface AppState {
   templates: Template[];
   searchQuery: string;
   selectedFolder: string | null;
+  showArchived: boolean;
   advancedSearch: {
     query: string;
     dateRange: { start: string; end: string };
@@ -60,6 +61,7 @@ export type AppAction =
   | { type: 'DELETE_TAG'; payload: string }
   | { type: 'SET_SEARCH_QUERY'; payload: string }
   | { type: 'SET_SELECTED_FOLDER'; payload: string | null }
+  | { type: 'SET_SHOW_ARCHIVED'; payload: boolean }
   | { type: 'SET_ADVANCED_SEARCH'; payload: AppState['advancedSearch'] }
   | { type: 'TOGGLE_FAVORITE'; payload: string }
   | { type: 'TOGGLE_ARCHIVE'; payload: string }
