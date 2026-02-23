@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useEffect } from 'react';
+import { useState } from 'react';
 import { FileText, X, Plus } from 'lucide-react';
 import { cn } from '../lib/utils';
 
@@ -10,6 +10,12 @@ interface Template {
   icon: string;
   content: string;
   folder: string;
+}
+
+interface TemplateModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onSelectTemplate: (template: Template) => void;
 }
 
 // Static templates to avoid hydration errors
@@ -91,6 +97,7 @@ export const templates: Template[] = [
 - 
 - 
 - 
+- 
 `,
     folder: 'Personal',
   },
@@ -108,4 +115,5 @@ export const templates: Template[] = [
   },
 ];
 
+// Helper function for dates
 export const getTemplateDate = () => new Date().toLocaleDateString();

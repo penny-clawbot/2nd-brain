@@ -8,6 +8,8 @@ export interface Document {
   tags?: Tag[];
   isFavorite?: boolean;
   isArchived?: boolean;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface Folder {
@@ -34,6 +36,7 @@ export interface AppState {
   documents: Document[];
   folders: Folder[];
   tags: Tag[];
+  templates: Template[];
   searchQuery: string;
   selectedFolder: string | null;
   advancedSearch: {
