@@ -122,6 +122,11 @@ export const templates: Template[] = [
 export const getTemplateDate = () => new Date().toLocaleDateString();
 
 export function TemplateModal({ isOpen, onClose, onSelectTemplate }: TemplateModalProps) {
+  // Don't render if modal is not open
+  if (!isOpen) {
+    return null;
+  }
+
   // Backdrop click handler - CLICKING OUTSIDE SHOULD CLOSE IT
   const handleBackdropClick = (e: React.MouseEvent) => {
     if (e.target === e.currentTarget) {

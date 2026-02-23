@@ -33,6 +33,11 @@ interface ShortcutModalProps {
 }
 
 export function ShortcutModal({ isOpen, onClose }: ShortcutModalProps) {
+  // Don't render if modal is not open
+  if (!isOpen) {
+    return null;
+  }
+
   const [searchQuery, setSearchQuery] = useState('');
 
   const filteredShortcuts = shortcuts.filter((shortcut) => {
